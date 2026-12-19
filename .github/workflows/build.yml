@@ -1,8 +1,10 @@
 name: Build installers
 
 # Builds the Mac (.dmg/.zip, Apple Silicon + Intel) and Windows (.exe installer) apps.
-#  - Every push / pull request / manual run: builds and attaches the installers as workflow artifacts.
-#  - Pushing a tag like v1.0.0: also creates a GitHub Release with the installers attached.
+#  - Pushing a tag like v1.0.0: creates a GitHub Release and attaches all installers to it.
+#    (Release files don't count toward the account's Actions artifact storage quota.)
+#  - Every other push / pull request / manual run: tests + builds, and tries to keep the installers
+#    as short-lived workflow artifacts (skipped without failing if the artifact quota is full).
 
 on:
   push:
@@ -15,8 +17,30 @@ permissions:
   contents: write
 
 jobs:
+  create-release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release (if it doesn't exist yet)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "HLS Recorder $GITHUB_REF_NAME" --notes "$(cat <<'NOTES'
+          **Mac:** download the `.dmg` for your Mac: `arm64` for Apple Silicon (M1/M2/M3/M4), `x64` for Intel.
+          **Windows:** download the `.exe` installer.
+
+          The apps are not code-signed. macOS: on first launch go to System Settings → Privacy & Security → **Open Anyway**.
+          Windows SmartScreen: **More info → Run anyway**. See the README for details.
+          NOTES
+          )"
+
   build:
     name: ${{ matrix.name }}
+    needs: create-release
+    # Run even when create-release was skipped (normal pushes), but not if it failed.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -69,34 +93,26 @@ jobs:
           file "$FF"
           "$FF" -hide_banner -version | head -1
 
-      - name: Upload installers
+      - name: Attach installers to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.dmg dist/*.zip dist/*.exe)
+          ls -la "${files[@]}"
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber -R "$GITHUB_REPOSITORY"
+
+      - name: Keep installers as workflow artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        continue-on-error: true   # e.g. when the account's artifact storage quota is full
         uses: actions/upload-artifact@v4
         with:
           name: HLS-Recorder-${{ runner.os }}-${{ runner.arch }}
+          retention-days: 7
           if-no-files-found: error
           path: |
             dist/*.dmg
             dist/*.zip
             dist/*.exe
-
-  release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: installers
-          merge-multiple: true
-      - run: ls -la installers
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: installers/*
-          generate_release_notes: true
-          body: |
-            **Mac:** download the `.dmg` for your Mac — `arm64` for Apple Silicon (M1/M2/M3/M4), `x64` for Intel.
-            **Windows:** download the `.exe` installer.
-
-            The apps are not code-signed. macOS: System Settings → Privacy & Security → **Open Anyway**.
-            Windows SmartScreen: **More info → Run anyway**. See the README for details.

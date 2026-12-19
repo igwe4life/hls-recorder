@@ -13,7 +13,7 @@ Paste the link, choose where to save, and press **Record**. The app saves the st
 
 Built with **Electron + FFmpeg**. FFmpeg comes bundled through the `ffmpeg-static` npm package, so the built `.app` needs nothing else installed.
 
-> **Status of testing:** the app was written and tested on **Windows 11**. The macOS `.app` has **not** been built or run yet, because building and signing a Mac app needs a Mac. The code is cross-platform, and the recording engine, error handling and UI flow were all tested on Windows (see [Testing](#testing)). The first Mac build should be treated as untested until someone runs it on a Mac.
+> **Status of testing:** the recording engine's test suite passes on **Windows 11** and on GitHub's **macOS Apple Silicon**, **macOS Intel** and **Windows** runners. The UI was tested on Windows. CI builds the Mac `.app`/`.dmg`, checks its ad-hoc signature, and runs the bundled FFmpeg inside it. Nobody has yet **opened the Mac app's window on a real Mac**. Do that once (the Gatekeeper steps are below) before relying on it.
 
 ---
 
@@ -27,12 +27,12 @@ GitHub Actions builds the installers automatically. The workflow is [`.github/wo
 | macOS, Intel | `HLS-Recorder-<version>-mac-x64.dmg` (+ `.zip`) |
 | Windows | `HLS-Recorder-<version>-win-x64.exe` (installer) |
 
-- **Every push to `main`** (or **Actions → Build installers → Run workflow**): open the run on the repo's **Actions** tab. The installers are under **Artifacts** at the bottom. They're zipped by GitHub, so unzip them first.
-- **A release:** bump `"version"` in `package.json`, then tag and push:
+- **To publish installers:** bump `"version"` in `package.json`, commit, then tag and push:
   ```bash
-  git tag v1.0.1 && git push origin v1.0.1
+  git tag v1.0.1 && git push origin main v1.0.1
   ```
-  The workflow creates a GitHub Release with all three installers attached.
+  The workflow creates a GitHub Release named after the tag and attaches all three installers. Download them from the repo's **Releases** page.
+- **Every other push to `main`** (or **Actions → Build installers → Run workflow**) runs the tests and builds. It tries to keep the installers as 7-day **Artifacts** on the run's page. If the account's Actions artifact storage quota is full, that step is skipped without failing the build. Release files don't count toward that quota.
 
 **Which Mac file?** Apple menu → About This Mac. "Chip: Apple M…" means `arm64`; "Processor: Intel" means `x64`.
 
@@ -194,4 +194,6 @@ Results on Windows 11 (Node 24, FFmpeg 6.1.1 from `ffmpeg-static`):
 | Apple bipbop (public multi-quality master playlist) → 1920×1080 H.264 + AAC MP4 | pass |
 | Electron UI: paste bipbop, Record, Stop → "Saved", 1080p MP4 (checked with ffprobe) | pass |
 
-**Not tested:** the macOS build itself (`npm run dist:mac`), Gatekeeper behaviour, and running the `.app`. None of these could be done on this Windows machine.
+The same `npm test -- --offline` suite runs in GitHub Actions on macOS (Apple Silicon and Intel) and Windows before every build, and passes on all three.
+
+**Not tested:** opening the built Mac app's window on a real Mac, and Gatekeeper behaviour after a download.
