@@ -1,0 +1,102 @@
+name: Build installers
+
+# Builds the Mac (.dmg/.zip, Apple Silicon + Intel) and Windows (.exe installer) apps.
+#  - Every push / pull request / manual run: builds and attaches the installers as workflow artifacts.
+#  - Pushing a tag like v1.0.0: also creates a GitHub Release with the installers attached.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            dist: dist:mac:arm64
+          - name: macOS (Intel)
+            os: macos-15-intel
+            dist: dist:mac:x64
+          - name: Windows
+            os: windows-latest
+            dist: dist:win
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Also downloads the FFmpeg binary for this runner's OS/CPU (bundled into the app).
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check bundled FFmpeg runs
+        shell: bash
+        run: |
+          FF=$(node -p "require('ffmpeg-static')")
+          "$FF" -hide_banner -version | head -1
+          node -e "console.log(require('os').platform(), require('os').arch())"
+
+      # Real recordings of a local live HLS stream, incl. a simulated network outage; checked with ffprobe.
+      - name: Test the recording engine
+        run: npm test -- --offline
+
+      - name: Build installer
+        run: npm run ${{ matrix.dist }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Check the built Mac app
+        if: runner.os == 'macOS'
+        run: |
+          APP=$(find dist -maxdepth 2 -name "HLS Recorder.app" | head -1)
+          echo "App: $APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          FF=$(find "$APP/Contents/Resources/app.asar.unpacked" -name ffmpeg -type f | head -1)
+          file "$FF"
+          "$FF" -hide_banner -version | head -1
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: HLS-Recorder-${{ runner.os }}-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - run: ls -la installers
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: installers/*
+          generate_release_notes: true
+          body: |
+            **Mac:** download the `.dmg` for your Mac — `arm64` for Apple Silicon (M1/M2/M3/M4), `x64` for Intel.
+            **Windows:** download the `.exe` installer.
+
+            The apps are not code-signed. macOS: System Settings → Privacy & Security → **Open Anyway**.
+            Windows SmartScreen: **More info → Run anyway**. See the README for details.

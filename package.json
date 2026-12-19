@@ -1,0 +1,79 @@
+{
+  "name": "hls-recorder",
+  "productName": "HLS Recorder",
+  "version": "1.0.0",
+  "description": "Record an HLS (.m3u8) stream to an MP4 or MPEG-TS file on your computer.",
+  "main": "src/main.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "record": "node src/cli.js",
+    "test": "node test/run-tests.js",
+    "dist:mac": "electron-builder --mac",
+    "dist:mac:arm64": "electron-builder --mac --arm64",
+    "dist:mac:x64": "electron-builder --mac --x64",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "ffprobe-static": "^3.1.0"
+  },
+  "build": {
+    "appId": "local.hlsrecorder.app",
+    "productName": "HLS Recorder",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "mac": {
+      "category": "public.app-category.video",
+      "target": [
+        {
+          "target": "dmg"
+        },
+        {
+          "target": "zip"
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "HLS Recorder"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "artifactName": "HLS-Recorder-${version}-${os}-${arch}.${ext}",
+    "afterSign": "build/adhoc-sign.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HLS Recorder"
+    },
+    "publish": null
+  },
+  "author": "HLS Recorder"
+}
