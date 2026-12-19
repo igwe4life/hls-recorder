@@ -110,8 +110,8 @@ This also works on Windows and Linux, and it's how the app was tested here.
 The app's recording engine also runs from a terminal:
 
 ```bash
-node src/cli.js "<m3u8-link>" ~/Movies/memorial.mp4                  # record until Ctrl+C or the stream ends
-node src/cli.js "<m3u8-link>" ~/Movies/memorial.ts --format ts       # MPEG-TS instead of MP4
+node src/cli.js "<m3u8-link>" ~/Movies/stream.mp4                    # record until Ctrl+C or the stream ends
+node src/cli.js "<m3u8-link>" ~/Movies/stream.ts --format ts         # MPEG-TS instead of MP4
 node src/cli.js "<m3u8-link>" ~/Movies/test.mp4 --duration 60        # stop after 60 s
 ```
 
