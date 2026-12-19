@@ -197,3 +197,9 @@ Results on Windows 11 (Node 24, FFmpeg 6.1.1 from `ffmpeg-static`):
 The same `npm test -- --offline` suite runs in GitHub Actions on macOS (Apple Silicon and Intel) and Windows before every build, and passes on all three.
 
 **Not tested:** opening the built Mac app's window on a real Mac, and Gatekeeper behaviour after a download.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE). The bundled FFmpeg binary comes from the [`ffmpeg-static`](https://github.com/eugeneware/ffmpeg-static) package and is licensed separately under the GPL. See its own license.
