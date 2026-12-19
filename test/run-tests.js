@@ -138,7 +138,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     const dur = Number(p.format.duration);
     assert(/mp4/.test(p.format.format_name), `format ${p.format.format_name}`);
     assert(p.streams.some((s) => s.codec_name === 'h264') && p.streams.some((s) => s.codec_name === 'aac'), 'missing h264/aac');
-    assert(dur > 8 && dur < 20, `duration ${dur}`);
+    assert(dur > 8 && dur < 25, `duration ${dur}`); // 15 s + up to ~3 segments of live backlog
     const errs = decodeErrors(result.outputPath);
     assert(!errs, `decode errors: ${errs.slice(0, 300)}`);
     assert(!fs.readdirSync(OUT).some((f) => f.startsWith('live-stop.part')), 'temporary part files left behind');

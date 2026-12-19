@@ -17,6 +17,35 @@ Built with **Electron + FFmpeg**. FFmpeg comes bundled through the `ffmpeg-stati
 
 ---
 
+## Download the installers (built by GitHub Actions)
+
+GitHub Actions builds the installers automatically. The workflow is [`.github/workflows/build.yml`](.github/workflows/build.yml). Each OS runs the recording tests first, then builds:
+
+| Runner | Output |
+|---|---|
+| macOS, Apple Silicon | `HLS-Recorder-<version>-mac-arm64.dmg` (+ `.zip`) |
+| macOS, Intel | `HLS-Recorder-<version>-mac-x64.dmg` (+ `.zip`) |
+| Windows | `HLS-Recorder-<version>-win-x64.exe` (installer) |
+
+- **Every push to `main`** (or **Actions → Build installers → Run workflow**): open the run on the repo's **Actions** tab. The installers are under **Artifacts** at the bottom. They're zipped by GitHub, so unzip them first.
+- **A release:** bump `"version"` in `package.json`, then tag and push:
+  ```bash
+  git tag v1.0.1 && git push origin v1.0.1
+  ```
+  The workflow creates a GitHub Release with all three installers attached.
+
+**Which Mac file?** Apple menu → About This Mac. "Chip: Apple M…" means `arm64`; "Processor: Intel" means `x64`.
+
+### Installing on Windows
+
+Run `HLS-Recorder-…-win-x64.exe`. The installer lets you pick the install folder and adds Start-menu and desktop shortcuts. The installer isn't code-signed, so **Windows SmartScreen** may show "Windows protected your PC". Click **More info → Run anyway**. Uninstall it from **Settings → Apps**.
+
+### Installing on Mac
+
+Open the `.dmg` and drag **HLS Recorder** into **Applications**. On first launch, see [Gatekeeper](#gatekeeper-opening-an-unsigned-app) below. The CI build is ad-hoc signed by `build/adhoc-sign.js`, so Apple Silicon Macs won't call it "damaged". Because it was downloaded, though, you still need **Open Anyway** the first time.
+
+---
+
 ## Build the Mac app (on a Mac)
 
 You need macOS 11 or later and **Node.js 18 or newer**. Install it from <https://nodejs.org> or with `brew install node`.
@@ -31,7 +60,9 @@ npm run dist:mac       # build the .app / .dmg for this Mac's CPU
 When the build finishes, look in `dist/`:
 
 - `dist/mac-arm64/HLS Recorder.app` (Apple Silicon) or `dist/mac/HLS Recorder.app` (Intel)
-- `dist/HLS Recorder-1.0.0-arm64.dmg` and a `.zip` of the app
+- `dist/HLS-Recorder-1.0.0-mac-arm64.dmg` and a `.zip` of the app
+
+Windows installer, built on Windows: `npm run dist:win` → `dist/HLS-Recorder-1.0.0-win-x64.exe`. A local Windows build may fail with "Cannot create symbolic link: A required privilege is not held". If so, turn on **Developer Mode** (Settings → System → For developers), or run the terminal as Administrator. The GitHub build doesn't have this problem.
 
 Open the `.dmg` and drag **HLS Recorder** into **Applications**.
 
